@@ -1251,9 +1251,14 @@ class MusicService : MediaLibraryService(),
                             this,
                             OkHttpDataSource.Factory(
                                 OkHttpClient.Builder()
+                                    .proxy(YouTube.proxy)
                                     .proxyAuthenticator { _, response ->
+                                        val auth = YouTube.proxyAuth ?: return@proxyAuthenticator null
+                                        if (response.request.header("Proxy-Authorization") != null) {
+                                            return@proxyAuthenticator null
+                                        }
                                         response.request.newBuilder()
-                                            .header("Proxy-Authorization", YouTube.proxyAuth!!)
+                                            .header("Proxy-Authorization", auth)
                                             .build()
                                     }
                                     .build()
@@ -1267,7 +1272,7 @@ class MusicService : MediaLibraryService(),
     private suspend fun validateStreamUrl(url: String): Boolean {
         return try {
             withContext(Dispatchers.IO) {
-                val connection = URL(url).openConnection() as HttpURLConnection
+                val connection = (YouTube.proxy?.let { URL(url).openConnection(it) } ?: URL(url).openConnection()) as HttpURLConnection
                 connection.requestMethod = "HEAD"
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000

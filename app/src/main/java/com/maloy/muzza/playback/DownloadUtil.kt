@@ -57,8 +57,12 @@ class DownloadUtil @Inject constructor(
                     OkHttpClient.Builder()
                         .proxy(YouTube.proxy)
                         .proxyAuthenticator { _, response ->
+                            val auth = YouTube.proxyAuth ?: return@proxyAuthenticator null
+                            if (response.request.header("Proxy-Authorization") != null) {
+                                return@proxyAuthenticator null
+                            }
                             response.request.newBuilder()
-                                .header("Proxy-Authorization", YouTube.proxyAuth!!)
+                                .header("Proxy-Authorization", auth)
                                 .build()
                         }
                         .build(),

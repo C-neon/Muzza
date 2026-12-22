@@ -124,12 +124,16 @@ class InnerTube(
 
         engine {
             proxy = this@InnerTube.proxy
-            proxyAuth?.let {
+            this@InnerTube.proxyAuth?.let { auth ->
                 config {
                     proxyAuthenticator { _, response ->
-                        response.request.newBuilder()
-                            .header("Proxy-Authorization", proxyAuth!!)
-                            .build()
+                        if (response.request.header("Proxy-Authorization") != null) {
+                            null
+                        } else {
+                            response.request.newBuilder()
+                                .header("Proxy-Authorization", auth)
+                                .build()
+                        }
                     }
                 }
             }
